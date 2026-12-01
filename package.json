@@ -1,0 +1,32 @@
+{
+  "name": "whackiest",
+  "version": "1.0.0",
+  "description": "Git hooks that classify staged changes into the wHACKiest commit convention, and a GitHub Action that writes a README specific to each project.",
+  "type": "module",
+  "bin": {
+    "whackiest": "bin/whackiest.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "action.yml"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "readme": "node bin/whackiest.js readme --write",
+    "demo:classify": "node bin/whackiest.js classify HEAD --verbose"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "git",
+    "pre-commit",
+    "commit-message",
+    "github-action",
+    "readme",
+    "developer-tool",
+    "hackathon"
+  ],
+  "license": "MIT"
+}
