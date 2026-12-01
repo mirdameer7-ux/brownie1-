@@ -1,0 +1,82 @@
+name: "wHACKiest README"
+description: "Analyse a repository and its hackathon problem statement, then generate or update a README specific to that project."
+author: "mirdameer7-ux"
+branding:
+  icon: "book-open"
+  color: "purple"
+
+inputs:
+  problem-statement:
+    description: "Path to the problem statement file, or the statement text. Defaults to PROBLEM_STATEMENT.md and other common names."
+    required: false
+    default: ""
+  readme-path:
+    description: "README file to write, relative to the repository root."
+    required: false
+    default: "README.md"
+  category:
+    description: "Force a category (ai-ml, fintech, security, web-app, dev-tool, mobile, data, blockchain). Detected automatically when empty."
+    required: false
+    default: ""
+  mode:
+    description: "merge keeps human-written sections (default); replace regenerates everything except sections marked whackiest:keep."
+    required: false
+    default: "merge"
+  commit:
+    description: "Commit and push the updated README."
+    required: false
+    default: "true"
+  commit-message:
+    description: "Commit message for the README update."
+    required: false
+    default: "scribble: refresh README from project analysis"
+  anthropic-api-key:
+    description: "Optional. When set, Claude writes the Overview paragraph from the analysed facts."
+    required: false
+    default: ""
+
+outputs:
+  changed:
+    description: "true when the README changed"
+    value: ${{ steps.generate.outputs.changed }}
+  category:
+    description: "Detected primary category"
+    value: ${{ steps.generate.outputs.category }}
+
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "20"
+
+    - id: generate
+      shell: bash
+      env:
+        ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
+        INPUT_PROBLEM: ${{ inputs.problem-statement }}
+        INPUT_README: ${{ inputs.readme-path }}
+        INPUT_CATEGORY: ${{ inputs.category }}
+        INPUT_MODE: ${{ inputs.mode }}
+      run: |
+        args=(readme --write --dir "$GITHUB_WORKSPACE" --out "$GITHUB_WORKSPACE/$INPUT_README" --mode "$INPUT_MODE")
+        [ -n "$INPUT_PROBLEM" ] && args+=(--problem "$INPUT_PROBLEM")
+        [ -n "$INPUT_CATEGORY" ] && args+=(--category "$INPUT_CATEGORY")
+        node "$GITHUB_ACTION_PATH/bin/whackiest.js" "${args[@]}"
+
+    - if: inputs.commit == 'true' && steps.generate.outputs.changed == 'true'
+      shell: bash
+      env:
+        INPUT_README: ${{ inputs.readme-path }}
+        INPUT_MESSAGE: ${{ inputs.commit-message }}
+      run: |
+        cd "$GITHUB_WORKSPACE"
+        if git diff --quiet -- "$INPUT_README"; then
+          echo "README unchanged after write; nothing to commit."
+          exit 0
+        fi
+        git config user.name "whackiest-bot"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add -- "$INPUT_README"
+        git commit -m "$INPUT_MESSAGE"
+        git push

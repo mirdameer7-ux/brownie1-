@@ -1,0 +1,24 @@
+name: wHACKiest README
+
+# Regenerates this repository's README with its own action whenever code or the
+# problem statement changes. Pushes made with GITHUB_TOKEN do not trigger new
+# workflow runs, so the README commit cannot loop.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "README.md"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  readme:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          problem-statement: PROBLEM_STATEMENT.md
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
